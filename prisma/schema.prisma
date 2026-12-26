@@ -1,0 +1,254 @@
+// MSolutions Solar Energy — Normalized PostgreSQL Schema (Prisma ORM)
+// Run `npx prisma migrate dev` once DATABASE_URL is configured in .env.local
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum AdminRole {
+  SUPER_ADMIN
+  CONTENT_MANAGER
+  SALES_MANAGER
+}
+
+enum PublishStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum EnquiryType {
+  CONTACT
+  PRODUCT
+  SOLUTION
+  PROJECT
+  CALCULATOR
+  QUOTATION
+}
+
+enum EnquiryStatus {
+  NEW
+  CONTACTED
+  QUALIFIED
+  PROPOSAL_SENT
+  CONVERTED
+  CLOSED
+}
+
+enum QuotationStatus {
+  NEW
+  UNDER_REVIEW
+  AWAITING_INFORMATION
+  PROPOSAL_PREPARED
+  SENT
+  ACCEPTED
+  REJECTED
+  CLOSED
+}
+
+model AdminUser {
+  id                String      @id @default(cuid())
+  name              String
+  email             String      @unique
+  passwordHash      String
+  role              AdminRole   @default(SALES_MANAGER)
+  isActive          Boolean     @default(true)
+  lastLoginAt       DateTime?
+  createdAt         DateTime    @default(now())
+  updatedAt         DateTime    @updatedAt
+
+  assignedEnquiries  Enquiry[]   @relation("AssignedEnquiries")
+  assignedQuotations Quotation[] @relation("AssignedQuotations")
+  articles           Article[]
+  mediaUploads       MediaAsset[]
+  auditLogs          AuditLog[]
+
+  @@index([role, isActive])
+}
+
+model Category {
+  id             String        @id @default(cuid())
+  name           String
+  slug           String        @unique
+  description    String
+  image          String?
+  sortOrder      Int           @default(0)
+  status         PublishStatus @default(DRAFT)
+  seoTitle       String?
+  seoDescription String?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  products Product[]
+
+  @@index([status, sortOrder])
+}
+
+model Product {
+  id              String        @id @default(cuid())
+  name            String
+  slug            String        @unique
+  manufacturer    String?
+  modelNumber     String?
+  categoryId      String
+  category        Category      @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  shortDescription String
+  description     String
+  specifications  Json          @default("[]")
+  features        Json          @default("[]")
+  applications    Json          @default("[]")
+  images          Json          @default("[]")
+  documents       Json          @default("[]")
+  warranty        String?
+  featured        Boolean       @default(false)
+  status          PublishStatus @default(DRAFT)
+  seoTitle        String?
+  seoDescription  String?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  enquiries Enquiry[]
+
+  @@index([categoryId, status])
+  @@index([featured, status])
+}
+
+model Enquiry {
+  id              String        @id @default(cuid())
+  referenceNumber String        @unique
+  customerName    String
+  email           String?
+  phone           String
+  company         String?
+  enquiryType     EnquiryType   @default(CONTACT)
+  productId       String?
+  product         Product?      @relation(fields: [productId], references: [id], onDelete: SetNull)
+  location        String
+  message         String
+  sourcePage      String
+  consent         Boolean       @default(false)
+  status          EnquiryStatus @default(NEW)
+  internalNotes   String?
+  assignedAdminId String?
+  assignedAdmin   AdminUser?    @relation("AssignedEnquiries", fields: [assignedAdminId], references: [id], onDelete: SetNull)
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  quotations Quotation[]
+
+  @@index([status, createdAt])
+  @@index([enquiryType])
+  @@index([assignedAdminId])
+}
+
+model Quotation {
+  id                String          @id @default(cuid())
+  referenceNumber   String          @unique
+  enquiryId         String?
+  enquiry           Enquiry?        @relation(fields: [enquiryId], references: [id], onDelete: SetNull)
+  systemType        String
+  estimatedCapacity String?
+  projectDetails    Json            @default("{}")
+  status            QuotationStatus @default(NEW)
+  internalNotes     String?
+  assignedAdminId   String?
+  assignedAdmin     AdminUser?      @relation("AssignedQuotations", fields: [assignedAdminId], references: [id], onDelete: SetNull)
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+
+  @@index([status, createdAt])
+}
+
+model Project {
+  id             String        @id @default(cuid())
+  title          String
+  slug           String        @unique
+  category       String
+  location       String?
+  description    String
+  images         Json          @default("[]")
+  systemCapacity String?
+  completionDate DateTime?
+  featured       Boolean       @default(false)
+  status         PublishStatus @default(DRAFT)
+  seoTitle       String?
+  seoDescription String?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  @@index([status, featured])
+}
+
+model Article {
+  id             String        @id @default(cuid())
+  title          String
+  slug           String        @unique
+  excerpt        String
+  content        Json          @default("[]")
+  featuredImage  String?
+  authorId       String?
+  author         AdminUser?    @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  status         PublishStatus @default(DRAFT)
+  publishedAt    DateTime?
+  seoTitle       String?
+  seoDescription String?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  @@index([status, publishedAt])
+}
+
+model Resource {
+  id          String        @id @default(cuid())
+  title       String
+  description String?
+  fileUrl     String
+  fileType    String
+  fileSize    Int?
+  category    String
+  status      PublishStatus @default(DRAFT)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@index([status, category])
+}
+
+model MediaAsset {
+  id           String     @id @default(cuid())
+  fileName     String
+  fileUrl      String
+  fileType     String
+  fileSize     Int
+  altText      String?
+  uploadedById String?
+  uploadedBy   AdminUser? @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
+  createdAt    DateTime   @default(now())
+
+  @@index([fileType, createdAt])
+}
+
+model SiteSetting {
+  key       String   @id
+  value     String
+  updatedBy String?
+  updatedAt DateTime @updatedAt
+}
+
+model AuditLog {
+  id         String     @id @default(cuid())
+  adminId    String?
+  admin      AdminUser? @relation(fields: [adminId], references: [id], onDelete: SetNull)
+  action     String
+  entityType String
+  entityId   String?
+  metadata   Json?
+  createdAt  DateTime   @default(now())
+
+  @@index([entityType, createdAt])
+  @@index([adminId, createdAt])
+}

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 48" fill="none" role="img" aria-label="MSolutions logo for dark backgrounds">
+  <!-- Provisional horizontal logo (light ink for dark backgrounds; client approval pending) -->
+  <rect x="2" y="4" width="40" height="40" rx="10" fill="#1E754D"/>
+  <rect x="2.75" y="4.75" width="38.5" height="38.5" rx="9.25" stroke="#C8F169" stroke-opacity="0.45" stroke-width="1.5"/>
+  <path d="M10.5 29.5L16.2 17L22 25.8L27.8 17L33.5 29.5" stroke="#C8F169" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M13.5 33H30.5" stroke="#F8FAF6" stroke-opacity="0.55" stroke-width="1.9" stroke-linecap="round"/>
+  <circle cx="22" cy="13.2" r="2.2" fill="#F8FAF6"/>
+  <text x="54" y="29" font-family="'Space Grotesk', system-ui, sans-serif" font-size="22" font-weight="700" letter-spacing="-0.6" fill="#F8FAF6">M<tspan fill="#C8F169">Solutions</tspan></text>
+  <text x="55" y="40" font-family="'Inter', system-ui, sans-serif" font-size="8.5" font-weight="600" letter-spacing="2.2" fill="#DCECE4">SOLAR ENERGY</text>
+</svg>
