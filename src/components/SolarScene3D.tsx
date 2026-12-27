@@ -633,6 +633,75 @@ export function SolarScene3D({ sunHour }: SolarScene3DProps) {
     crossBeam.castShadow = true;
     rootGroup.add(crossBeam);
 
+    // Pedestal anchor bolts (4 per mounting foot) for industrial engineering realism
+    const boltGeo = trackGeo(new THREE.CylinderGeometry(0.024, 0.024, 0.035, 8));
+    [-1.4, 1.4].forEach((sx) => {
+      [0, Math.PI / 2, Math.PI, (3 * Math.PI) / 2].forEach((a) => {
+        const bolt = new THREE.Mesh(boltGeo, railMat);
+        bolt.position.set(sx + Math.cos(a) * 0.2, -0.715, Math.sin(a) * 0.2);
+        rootGroup.add(bolt);
+      });
+    });
+
+    // Sleek DC combiner / hybrid inverter unit mounted beside the array + curved conduit cable
+    const inverterBox = new THREE.Mesh(
+      trackGeo(new THREE.BoxGeometry(0.46, 0.62, 0.2)),
+      frameMat
+    );
+    inverterBox.position.set(2.38, -0.44, -0.55);
+    inverterBox.rotation.y = -0.35;
+    inverterBox.castShadow = true;
+    inverterBox.receiveShadow = true;
+    rootGroup.add(inverterBox);
+
+    const inverterFace = new THREE.Mesh(
+      trackGeo(new THREE.BoxGeometry(0.38, 0.52, 0.02)),
+      railMat
+    );
+    inverterFace.position.set(2.345, -0.44, -0.455);
+    inverterFace.rotation.y = -0.35;
+    rootGroup.add(inverterFace);
+
+    const ledMat = trackMat(new THREE.MeshBasicMaterial({ color: '#c8f169' }));
+    const inverterLed = new THREE.Mesh(
+      trackGeo(new THREE.SphereGeometry(0.022, 12, 12)),
+      ledMat
+    );
+    inverterLed.position.set(2.43, -0.27, -0.42);
+    rootGroup.add(inverterLed);
+
+    const invStand = new THREE.Mesh(
+      trackGeo(new THREE.BoxGeometry(0.06, 0.24, 0.06)),
+      frameMat
+    );
+    invStand.position.set(2.38, -0.78, -0.55);
+    rootGroup.add(invStand);
+
+    const conduitCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(1.4, -0.55, 0),
+      new THREE.Vector3(1.72, -0.78, -0.1),
+      new THREE.Vector3(2.08, -0.77, -0.38),
+      new THREE.Vector3(2.26, -0.56, -0.5),
+    ]);
+    const conduit = new THREE.Mesh(
+      trackGeo(new THREE.TubeGeometry(conduitCurve, 28, 0.022, 10, false)),
+      jBoxMat
+    );
+    conduit.castShadow = true;
+    rootGroup.add(conduit);
+
+    // Subtle azimuth degree tick marks around the circular deck perimeter
+    const tickGeo = trackGeo(new THREE.BoxGeometry(0.025, 0.008, 0.12));
+    for (let i = 0; i < 24; i++) {
+      const a = (i * Math.PI * 2) / 24;
+      const major = i % 6 === 0;
+      const tick = new THREE.Mesh(tickGeo, accentEdgeMat);
+      tick.position.set(Math.sin(a) * 3.06, -0.822, Math.cos(a) * 3.06);
+      tick.rotation.y = a;
+      tick.scale.set(major ? 1.8 : 1, 1, major ? 1.55 : 0.85);
+      rootGroup.add(tick);
+    }
+
     // Floating ambient solar photon motes drifting gently around the array
     const particleCount = 65;
     const positions = new Float32Array(particleCount * 3);
@@ -738,6 +807,9 @@ export function SolarScene3D({ sunHour }: SolarScene3DProps) {
       sunLight.intensity = 2.2 + noon * 2.2;
       (sunOrb.material as THREE.MeshBasicMaterial).color.copy(sunCol);
       outerHalo.scale.setScalar(0.95 + Math.sin(elapsed * 1.6) * 0.07);
+
+      // Gentle breathing status LED on the DC combiner / inverter unit
+      ledMat.color.setHex(Math.sin(elapsed * 2.4) > 0 ? 0xc8f169 : 0x34d399);
 
       // Single-axis solar tracker follow
       const trackerTiltZ = (norm - 0.5) * -0.32;
