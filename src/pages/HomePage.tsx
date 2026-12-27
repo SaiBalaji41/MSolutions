@@ -1,18 +1,19 @@
-import { Suspense, lazy, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { motion } from 'framer-motion';
 import {
+  ArrowDown,
   ArrowRight,
   ArrowUpRight,
   BatteryCharging,
   Building2,
-  Calculator,
   CalendarClock,
   Cpu,
   Factory,
   Home,
+  Layers,
   Leaf,
   PlugZap,
   ShieldCheck,
@@ -25,9 +26,11 @@ import {
 import { SeoHead } from '../components/SeoHead';
 import { Container, Section } from '../components/ui/LayoutPrimitives';
 import { Button } from '../components/ui/Button';
-import { FeatureCard, ProjectCard, SurfaceCard, TestimonialCard } from '../components/ui/Cards';
-import { FormLabel, HelperText, Input } from '../components/ui/FormControls';
+import { FeatureCard, ProjectCard, TestimonialCard } from '../components/ui/Cards';
 import { FaqAccordion } from '../components/FaqAccordion';
+import { SolarLayerInspector } from '../components/home/SolarLayerInspector';
+import { InstallationProcess } from '../components/home/InstallationProcess';
+import { BillImpactPreview } from '../components/home/BillImpactPreview';
 import { siteConfig } from '../config/site';
 import { ROUTES } from '../config/navigation';
 import { SOLUTIONS } from '../data/solutions';
@@ -129,12 +132,34 @@ const SOLUTION_ICONS = {
   hybrid: Cpu,
 } as const;
 
+const HERO_CAPABILITIES = [
+  { label: 'Interactive 3D Array', detail: 'Lazy WebGL + mobile WebP fallback' },
+  { label: '5-Layer Cutaway', detail: 'Explore PV module anatomy' },
+  { label: 'Transparent Sizing', detail: 'Editable bill & tariff assumptions' },
+  { label: 'Multi-Brand Catalogue', detail: 'Specs & comparison ready' },
+] as const;
+
+const PRODUCT_FILTER_TABS = [
+  'All',
+  'PV Modules',
+  'Power Conversion',
+  'Energy Storage',
+  'Balance of System',
+  'Turnkey Kits',
+] as const;
+
 export function HomePage() {
-  const navigate = useNavigate();
   const [sunHour, setSunHour] = useState(11.5);
-  const [previewLocation, setPreviewLocation] = useState('');
-  const [previewBill, setPreviewBill] = useState('');
+  const [productFilter, setProductFilter] = useState<(typeof PRODUCT_FILTER_TABS)[number]>('All');
   const pageRef = useRef<HTMLDivElement>(null);
+
+  const visibleProducts = useMemo(
+    () =>
+      productFilter === 'All'
+        ? PRODUCT_PREVIEW_CATEGORIES
+        : PRODUCT_PREVIEW_CATEGORIES.filter((item) => item.category === productFilter),
+    [productFilter]
+  );
 
   const sunMetrics = useMemo(() => {
     const norm = Math.max(0, Math.min(1, (sunHour - 6) / 12));
@@ -180,15 +205,6 @@ export function HomePage() {
 
     return () => ctx.revert();
   }, []);
-
-  const handleCalculatorPreviewSubmit = (e: FormEvent) => {
-    e.preventDefault();
-    const q = new URLSearchParams();
-    if (previewLocation.trim()) q.set('location', previewLocation.trim());
-    if (previewBill.trim()) q.set('bill', previewBill.trim());
-    const qs = q.toString();
-    navigate(qs ? `${ROUTES.calculator}?${qs}` : ROUTES.calculator);
-  };
 
   return (
     <div ref={pageRef}>
@@ -263,6 +279,15 @@ export function HomePage() {
                   Request a Consultation
                 </Button>
               </div>
+
+              <a
+                href="#panel-anatomy"
+                className="p3-hero-item mt-6 inline-flex items-center gap-2 text-xs font-medium text-forest-100/80 transition hover:text-accent"
+              >
+                <Layers className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
+                Inspect Panel Layers
+                <ArrowDown className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
+              </a>
             </div>
 
             {/* Interactive Lazy-Loaded 3D Solar Array */}
@@ -332,6 +357,19 @@ export function HomePage() {
               </div>
             </div>
           </div>
+
+          {/* Honest capability pillars strip (zero fabricated metrics) */}
+          <div className="mt-12 grid grid-cols-2 gap-3 border-t border-white/10 pt-8 lg:grid-cols-4 lg:gap-4">
+            {HERO_CAPABILITIES.map((cap) => (
+              <div
+                key={cap.label}
+                className="rounded-xl border border-white/10 bg-primary/50 px-4 py-3.5 backdrop-blur-sm"
+              >
+                <p className="font-display text-sm font-semibold text-warmwhite">{cap.label}</p>
+                <p className="mt-0.5 text-xs text-forest-100/70">{cap.detail}</p>
+              </div>
+            ))}
+          </div>
         </Container>
       </section>
 
@@ -376,7 +414,10 @@ export function HomePage() {
         </Container>
       </Section>
 
-      {/* 3. SOLAR PRODUCTS PREVIEW (5 Categories, Demo Labelled) */}
+      {/* 2B. INTERACTIVE EXPLODED SOLAR PANEL LAYER INSPECTOR */}
+      <SolarLayerInspector />
+
+      {/* 3. SOLAR PRODUCTS PREVIEW (5 Categories, Demo Labelled + Quick Filter) */}
       <Section tone="muted" spacing="md">
         <Container>
           <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
@@ -397,14 +438,40 @@ export function HomePage() {
             </Link>
           </div>
 
+          <div
+            role="tablist"
+            aria-label="Filter product preview categories"
+            className="mt-7 flex flex-wrap gap-2"
+          >
+            {PRODUCT_FILTER_TABS.map((tab) => {
+              const active = tab === productFilter;
+              return (
+                <button
+                  key={tab}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setProductFilter(tab)}
+                  className={`rounded-full border px-4 py-1.5 text-xs font-medium transition ${
+                    active
+                      ? 'border-primary bg-primary text-warmwhite shadow-sm'
+                      : 'border-border bg-surface text-foreground hover:border-secondary/50 hover:text-primary'
+                  }`}
+                >
+                  {tab}
+                </button>
+              );
+            })}
+          </div>
+
           <motion.div
+            key={productFilter}
             variants={staggerContainer}
             initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true, amount: 0.15 }}
-            className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3"
+            animate="visible"
+            className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3"
           >
-            {PRODUCT_PREVIEW_CATEGORIES.map((item) => (
+            {visibleProducts.map((item) => (
               <motion.article
                 key={item.title}
                 variants={fadeUp}
@@ -500,6 +567,9 @@ export function HomePage() {
         </Container>
       </Section>
 
+      {/* 4B. FIVE-STEP SOLAR ADOPTION PROCESS */}
+      <InstallationProcess />
+
       {/* 5. WHY CHOOSE SOLAR / BENEFITS */}
       <Section tone="surface" spacing="md">
         <Container>
@@ -566,65 +636,8 @@ export function HomePage() {
         </Container>
       </Section>
 
-      {/* 7. SOLAR SAVINGS CALCULATOR PREVIEW (Honest Handoff) */}
-      <Section tone="background" spacing="md" id="calculator-preview">
-        <Container>
-          <div className="overflow-hidden rounded-2xl border border-border bg-primary p-8 text-warmwhite shadow-lg sm:p-10 lg:p-12">
-            <div className="grid items-center gap-8 lg:grid-cols-12">
-              <div className="lg:col-span-6">
-                <p className="type-eyebrow text-accent">Savings Estimator Preview</p>
-                <h2 className="type-h1 mt-3 text-warmwhite">
-                  Plan Your System Before You Request a Quote.
-                </h2>
-                <p className="type-body mt-4 text-forest-100/80">
-                  Enter your city and typical monthly electricity bill to open our transparent
-                  planning calculator with editable generation and tariff assumptions. No fabricated
-                  guaranteed savings are displayed here.
-                </p>
-              </div>
-
-              <SurfaceCard className="text-foreground lg:col-span-6">
-                <form onSubmit={handleCalculatorPreviewSubmit} className="space-y-4">
-                  <div>
-                    <FormLabel htmlFor="hp-calc-location">Location (City / District)</FormLabel>
-                    <Input
-                      id="hp-calc-location"
-                      type="text"
-                      value={previewLocation}
-                      onChange={(e) => setPreviewLocation(e.target.value)}
-                      placeholder="e.g., City or Region"
-                    />
-                  </div>
-                  <div>
-                    <FormLabel htmlFor="hp-calc-bill">Monthly Electricity Bill (₹)</FormLabel>
-                    <Input
-                      id="hp-calc-bill"
-                      type="number"
-                      min={500}
-                      step={500}
-                      value={previewBill}
-                      onChange={(e) => setPreviewBill(e.target.value)}
-                      placeholder="e.g., 5000"
-                    />
-                    <HelperText>
-                      Used solely to prefill the transparent estimator on the next page.
-                    </HelperText>
-                  </div>
-                  <Button
-                    type="submit"
-                    variant="secondary"
-                    size="lg"
-                    className="w-full"
-                    leftIcon={<Calculator className="h-4 w-4" aria-hidden="true" />}
-                  >
-                    Estimate My Solar Savings
-                  </Button>
-                </form>
-              </SurfaceCard>
-            </div>
-          </div>
-        </Container>
-      </Section>
+      {/* 7. INTERACTIVE MONTHLY BILL SIMULATOR (Real Solar Sizing Engine) */}
+      <BillImpactPreview />
 
       {/* 8. TESTIMONIALS (NO FAKE REVIEWS) */}
       <Section tone="surface" spacing="md">
