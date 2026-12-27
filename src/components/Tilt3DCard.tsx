@@ -1,5 +1,5 @@
 import { useRef, useState, type ReactNode } from 'react';
-import { motion, useMotionValue, useSpring, useTransform } from 'framer-motion';
+import { motion, useMotionValue, useReducedMotion, useSpring, useTransform } from 'framer-motion';
 
 interface Tilt3DCardProps {
   children: ReactNode;
@@ -11,16 +11,17 @@ interface Tilt3DCardProps {
 export function Tilt3DCard({
   children,
   className = '',
-  maxTilt = 8,
-  glareOpacity = 0.14,
+  maxTilt = 7,
+  glareOpacity = 0.16,
 }: Tilt3DCardProps) {
+  const prefersReduced = useReducedMotion();
   const ref = useRef<HTMLDivElement>(null);
   const [hovered, setHovered] = useState(false);
 
   const mouseX = useMotionValue(0.5);
   const mouseY = useMotionValue(0.5);
 
-  const springConfig = { stiffness: 260, damping: 24, mass: 0.5 };
+  const springConfig = { stiffness: 280, damping: 24, mass: 0.45 };
   const smoothX = useSpring(mouseX, springConfig);
   const smoothY = useSpring(mouseY, springConfig);
 
@@ -28,8 +29,14 @@ export function Tilt3DCard({
   const rotateY = useTransform(smoothX, [0, 1], [-maxTilt, maxTilt]);
   const glareX = useTransform(smoothX, [0, 1], ['0%', '100%']);
   const glareY = useTransform(smoothY, [0, 1], ['0%', '100%']);
+  const glareBg = useTransform(
+    [glareX, glareY],
+    ([x, y]) =>
+      `radial-gradient(380px circle at ${x} ${y}, rgba(200, 241, 105, 0.55), rgba(255, 255, 255, 0.25) 28%, transparent 62%)`
+  );
 
   const handleMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (prefersReduced) return;
     const el = ref.current;
     if (!el) return;
     const rect = el.getBoundingClientRect();
@@ -43,8 +50,12 @@ export function Tilt3DCard({
     mouseY.set(0.5);
   };
 
+  if (prefersReduced) {
+    return <div className={`relative h-full ${className}`}>{children}</div>;
+  }
+
   return (
-    <div className="perspective-1200 h-full">
+    <div style={{ perspective: '1200px' }} className="h-full">
       <motion.div
         ref={ref}
         onMouseMove={handleMove}
@@ -58,17 +69,13 @@ export function Tilt3DCard({
         className={`relative h-full will-change-transform ${className}`}
       >
         {children}
-        {/* Dynamic specular glare */}
+        {/* Dynamic solar-lime specular glare */}
         <motion.div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 rounded-[inherit] transition-opacity duration-300"
           style={{
             opacity: hovered ? glareOpacity : 0,
-            background: useTransform(
-              [glareX, glareY],
-              ([x, y]) =>
-                `radial-gradient(420px circle at ${x} ${y}, rgba(255, 251, 235, 0.9), transparent 55%)`
-            ),
+            background: glareBg,
           }}
         />
       </motion.div>

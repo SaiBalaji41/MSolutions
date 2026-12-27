@@ -28,6 +28,7 @@ import { Container, Section } from '../components/ui/LayoutPrimitives';
 import { Button } from '../components/ui/Button';
 import { FeatureCard, ProjectCard, TestimonialCard } from '../components/ui/Cards';
 import { FaqAccordion } from '../components/FaqAccordion';
+import { Tilt3DCard } from '../components/Tilt3DCard';
 import { SolarLayerInspector } from '../components/home/SolarLayerInspector';
 import { InstallationProcess } from '../components/home/InstallationProcess';
 import { BillImpactPreview } from '../components/home/BillImpactPreview';
@@ -332,7 +333,7 @@ export function HomePage() {
                       <Sun className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
                       Preview Sunlight Angle
                     </span>
-                    <span className="font-mono text-[11px] text-accent">Move cursor to orbit</span>
+                    <span className="font-mono text-[11px] text-accent">Drag to orbit · Double-click reset</span>
                   </div>
                   <div className="flex items-center gap-3">
                     <Sunrise className="h-4 w-4 text-accent" aria-hidden="true" />
@@ -472,38 +473,38 @@ export function HomePage() {
             className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3"
           >
             {visibleProducts.map((item) => (
-              <motion.article
-                key={item.title}
-                variants={fadeUp}
-                className="flex flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-sm transition-shadow duration-200 hover:shadow-md"
-              >
-                <div className="relative h-44 overflow-hidden bg-primary">
-                  <img
-                    src={item.image}
-                    alt={item.alt}
-                    width={640}
-                    height={420}
-                    loading="lazy"
-                    className="h-full w-full object-cover"
-                  />
-                  <span className="absolute left-3 top-3 rounded-full bg-forest-950/90 px-2.5 py-1 font-mono text-[10px] font-medium text-accent">
-                    DEMO • {item.category}
-                  </span>
-                </div>
-                <div className="flex flex-1 flex-col justify-between p-5">
-                  <div>
-                    <h3 className="type-h4 text-primary">{item.title}</h3>
-                    <p className="type-body-sm mt-2 text-muted-foreground">{item.description}</p>
-                  </div>
-                  <Link
-                    to={item.href}
-                    className="mt-5 inline-flex items-center gap-1 text-xs font-semibold text-secondary hover:text-primary"
-                  >
-                    View Products
-                    <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-                  </Link>
-                </div>
-              </motion.article>
+              <motion.div key={item.title} variants={fadeUp} className="h-full">
+                <Tilt3DCard maxTilt={6} glareOpacity={0.14} className="rounded-xl">
+                  <article className="flex h-full flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-sm transition-shadow duration-200 hover:shadow-lg">
+                    <div className="relative h-44 overflow-hidden bg-primary">
+                      <img
+                        src={item.image}
+                        alt={item.alt}
+                        width={640}
+                        height={420}
+                        loading="lazy"
+                        className="h-full w-full object-cover"
+                      />
+                      <span className="absolute left-3 top-3 rounded-full bg-forest-950/90 px-2.5 py-1 font-mono text-[10px] font-medium text-accent">
+                        DEMO • {item.category}
+                      </span>
+                    </div>
+                    <div className="flex flex-1 flex-col justify-between p-5">
+                      <div>
+                        <h3 className="type-h4 text-primary">{item.title}</h3>
+                        <p className="type-body-sm mt-2 text-muted-foreground">{item.description}</p>
+                      </div>
+                      <Link
+                        to={item.href}
+                        className="mt-5 inline-flex items-center gap-1 text-xs font-semibold text-secondary hover:text-primary"
+                      >
+                        View Products
+                        <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                      </Link>
+                    </div>
+                  </article>
+                </Tilt3DCard>
+              </motion.div>
             ))}
           </motion.div>
         </Container>
@@ -527,40 +528,41 @@ export function HomePage() {
             {SOLUTIONS.map((sol) => {
               const Icon = SOLUTION_ICONS[sol.slug as keyof typeof SOLUTION_ICONS] ?? Sun;
               return (
-                <article
-                  key={sol.slug}
-                  className="p3-reveal group flex flex-col justify-between overflow-hidden rounded-xl border border-border bg-surface shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-secondary/40 hover:shadow-md"
-                >
-                  <div className="relative h-36 overflow-hidden bg-primary">
-                    <img
-                      src={sol.image}
-                      alt={sol.imageAlt}
-                      width={600}
-                      height={360}
-                      loading="lazy"
-                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                    />
-                    <span className="absolute left-3 top-3 inline-flex h-8 w-8 items-center justify-center rounded-sm bg-forest-950/85 text-accent">
-                      <Icon className="h-4 w-4" aria-hidden="true" />
-                    </span>
-                  </div>
-                  <div className="flex flex-1 flex-col justify-between p-5">
-                    <div>
-                      <span className="type-caption font-mono uppercase text-secondary">
-                        {sol.group}
-                      </span>
-                      <h3 className="type-h4 mt-1 text-primary">{sol.title}</h3>
-                      <p className="type-body-sm mt-2 text-muted-foreground">{sol.tagline}</p>
-                    </div>
-                    <Link
-                      to={ROUTES.solutionDetail(sol.slug)}
-                      className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-secondary hover:text-primary"
-                    >
-                      Learn more
-                      <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
-                    </Link>
-                  </div>
-                </article>
+                <div key={sol.slug} className="p3-reveal h-full">
+                  <Tilt3DCard maxTilt={5} glareOpacity={0.12} className="rounded-xl">
+                    <article className="group flex h-full flex-col justify-between overflow-hidden rounded-xl border border-border bg-surface shadow-sm transition-all duration-200 hover:border-secondary/40 hover:shadow-lg">
+                      <div className="relative h-36 overflow-hidden bg-primary">
+                        <img
+                          src={sol.image}
+                          alt={sol.imageAlt}
+                          width={600}
+                          height={360}
+                          loading="lazy"
+                          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                        />
+                        <span className="absolute left-3 top-3 inline-flex h-8 w-8 items-center justify-center rounded-sm bg-forest-950/85 text-accent">
+                          <Icon className="h-4 w-4" aria-hidden="true" />
+                        </span>
+                      </div>
+                      <div className="flex flex-1 flex-col justify-between p-5">
+                        <div>
+                          <span className="type-caption font-mono uppercase text-secondary">
+                            {sol.group}
+                          </span>
+                          <h3 className="type-h4 mt-1 text-primary">{sol.title}</h3>
+                          <p className="type-body-sm mt-2 text-muted-foreground">{sol.tagline}</p>
+                        </div>
+                        <Link
+                          to={ROUTES.solutionDetail(sol.slug)}
+                          className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-secondary hover:text-primary"
+                        >
+                          Learn more
+                          <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+                        </Link>
+                      </div>
+                    </article>
+                  </Tilt3DCard>
+                </div>
               );
             })}
           </div>

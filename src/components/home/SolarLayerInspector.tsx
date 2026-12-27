@@ -116,9 +116,23 @@ export function SolarLayerInspector() {
   const prefersReduced = useReducedMotion();
   const [activeId, setActiveId] = useState<string>('cells');
   const [exploded, setExploded] = useState<boolean>(true);
+  const [tilt, setTilt] = useState<{ rx: number; rz: number }>({ rx: 56, rz: -36 });
 
   const activeLayer = PV_LAYERS.find((l) => l.id === activeId) ?? PV_LAYERS[2];
   const ActiveIcon = activeLayer.icon;
+
+  const handleStageMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (prefersReduced) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const nx = (e.clientX - rect.left) / rect.width - 0.5;
+    const ny = (e.clientY - rect.top) / rect.height - 0.5;
+    setTilt({
+      rx: Math.max(44, Math.min(68, 56 - ny * 16)),
+      rz: Math.max(-52, Math.min(-18, -36 + nx * 24)),
+    });
+  };
+
+  const resetStageTilt = () => setTilt({ rx: 56, rz: -36 });
 
   return (
     <Section
@@ -193,19 +207,50 @@ export function SolarLayerInspector() {
 
         {/* Main interactive cutaway + detail card */}
         <div className="mt-10 grid items-center gap-10 lg:grid-cols-12">
-          {/* Isometric 3D CSS Exploded Stack */}
-          <div className="relative flex min-h-[320px] items-center justify-center rounded-2xl border border-white/10 bg-primary/40 p-6 backdrop-blur-sm sm:min-h-[420px] lg:col-span-6">
+          {/* Isometric 3D CSS Exploded Stack (interactive cursor-reactive tilt + CAD guide rails) */}
+          <div
+            onMouseMove={handleStageMove}
+            onMouseLeave={resetStageTilt}
+            className="relative flex min-h-[340px] items-center justify-center overflow-hidden rounded-2xl border border-white/10 bg-primary/40 p-6 backdrop-blur-sm sm:min-h-[440px] lg:col-span-6"
+          >
+            {/* Subtle base floor glow under the suspended module */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute bottom-10 h-28 w-56 rounded-full bg-accent/15 blur-3xl"
+            />
             <div
               className="relative h-[220px] w-[220px] sm:h-[260px] sm:w-[260px]"
-              style={{ perspective: '1200px' }}
+              style={{ perspective: '1300px' }}
             >
-              <div
+              <motion.div
                 className="relative h-full w-full"
+                animate={{
+                  rotateX: tilt.rx,
+                  rotateZ: tilt.rz,
+                }}
+                transition={
+                  prefersReduced ? { duration: 0 } : { type: 'spring', stiffness: 120, damping: 20 }
+                }
                 style={{
-                  transform: 'rotateX(56deg) rotateZ(-36deg)',
                   transformStyle: 'preserve-3d',
                 }}
               >
+                {/* 4 precision corner CAD alignment guide rails */}
+                {exploded &&
+                  ['left-1.5 top-1.5', 'right-1.5 top-1.5', 'left-1.5 bottom-1.5', 'right-1.5 bottom-1.5'].map(
+                    (corner) => (
+                      <div
+                        key={corner}
+                        aria-hidden="true"
+                        style={{
+                          transform: 'rotateX(90deg)',
+                          height: '220px',
+                          marginTop: '-110px',
+                        }}
+                        className={`pointer-events-none absolute ${corner} w-px bg-gradient-to-b from-accent/0 via-accent/35 to-accent/0`}
+                      />
+                    )
+                  )}
                 {PV_LAYERS.map((layer) => {
                   const isSelected = layer.id === activeId;
                   const targetZ = exploded
@@ -279,11 +324,11 @@ export function SolarLayerInspector() {
                     </motion.button>
                   );
                 })}
-              </div>
+              </motion.div>
             </div>
 
             <span className="absolute bottom-3 left-4 font-mono text-[10px] uppercase tracking-wider text-forest-100/60">
-              Click any layer to focus
+              Move cursor to orbit · Click any layer
             </span>
             <span className="absolute right-4 top-3 rounded-full border border-white/15 bg-forest-950/70 px-2.5 py-1 font-mono text-[10px] text-accent">
               Layer {activeLayer.index} / 05

@@ -5,78 +5,222 @@ interface SolarScene3DProps {
   sunHour: number;
 }
 
-function createSolarCellTexture(): THREE.CanvasTexture {
-  const canvas = document.createElement('canvas');
-  canvas.width = 512;
-  canvas.height = 1024;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return new THREE.CanvasTexture(canvas);
+function createSolarTextures(): {
+  colorMap: THREE.CanvasTexture;
+  bumpMap: THREE.CanvasTexture;
+  roughnessMap: THREE.CanvasTexture;
+} {
+  const w = 512;
+  const h = 1024;
 
-  ctx.fillStyle = '#091a14';
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  const colorCanvas = document.createElement('canvas');
+  colorCanvas.width = w;
+  colorCanvas.height = h;
+  const cCtx = colorCanvas.getContext('2d');
+
+  const bumpCanvas = document.createElement('canvas');
+  bumpCanvas.width = w;
+  bumpCanvas.height = h;
+  const bCtx = bumpCanvas.getContext('2d');
+
+  const roughCanvas = document.createElement('canvas');
+  roughCanvas.width = w;
+  roughCanvas.height = h;
+  const rCtx = roughCanvas.getContext('2d');
+
+  if (!cCtx || !bCtx || !rCtx) {
+    return {
+      colorMap: new THREE.CanvasTexture(colorCanvas),
+      bumpMap: new THREE.CanvasTexture(bumpCanvas),
+      roughnessMap: new THREE.CanvasTexture(roughCanvas),
+    };
+  }
+
+  // Deep emerald-obsidian backsheet substrate
+  cCtx.fillStyle = '#071410';
+  cCtx.fillRect(0, 0, w, h);
+  bCtx.fillStyle = '#202020';
+  bCtx.fillRect(0, 0, w, h);
+  rCtx.fillStyle = '#7a7a7a';
+  rCtx.fillRect(0, 0, w, h);
 
   const cols = 6;
   const rows = 12;
   const padX = 14;
   const padY = 18;
   const gap = 5;
-  const cellW = (canvas.width - padX * 2 - gap * (cols - 1)) / cols;
-  const cellH = (canvas.height - padY * 2 - gap * (rows - 1)) / rows;
+  const cellW = (w - padX * 2 - gap * (cols - 1)) / cols;
+  const cellH = (h - padY * 2 - gap * (rows - 1)) / rows;
 
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
       const x = padX + c * (cellW + gap);
       const y = padY + r * (cellH + gap);
 
-      const grad = ctx.createLinearGradient(x, y, x + cellW, y + cellH);
-      const s = ((r * 5 + c * 3) % 5) * 2;
-      grad.addColorStop(0, `rgb(${10 + s}, ${34 + s}, ${48 + s})`);
-      grad.addColorStop(0.5, `rgb(${15 + s}, ${48 + s}, ${66 + s})`);
-      grad.addColorStop(1, `rgb(${8 + s}, ${26 + s}, ${38 + s})`);
-      ctx.fillStyle = grad;
+      const grad = cCtx.createLinearGradient(x, y, x + cellW, y + cellH);
+      const s = ((r * 7 + c * 3) % 6) * 2;
+      grad.addColorStop(0, `rgb(${8 + s}, ${34 + s}, ${54 + s})`);
+      grad.addColorStop(0.5, `rgb(${15 + s}, ${58 + s}, ${82 + s})`);
+      grad.addColorStop(1, `rgb(${6 + s}, ${24 + s}, ${40 + s})`);
+      cCtx.fillStyle = grad;
 
       const ch = 6;
-      ctx.beginPath();
-      ctx.moveTo(x + ch, y);
-      ctx.lineTo(x + cellW - ch, y);
-      ctx.lineTo(x + cellW, y + ch);
-      ctx.lineTo(x + cellW, y + cellH - ch);
-      ctx.lineTo(x + cellW - ch, y + cellH);
-      ctx.lineTo(x + ch, y + cellH);
-      ctx.lineTo(x, y + cellH - ch);
-      ctx.lineTo(x, y + ch);
-      ctx.closePath();
-      ctx.fill();
-
-      ctx.strokeStyle = 'rgba(200, 241, 105, 0.14)';
-      ctx.lineWidth = 0.8;
-      for (let fy = y + 8; fy < y + cellH - 4; fy += 9) {
+      const drawCellPath = (ctx: CanvasRenderingContext2D) => {
         ctx.beginPath();
-        ctx.moveTo(x + 2, fy);
-        ctx.lineTo(x + cellW - 2, fy);
-        ctx.stroke();
+        ctx.moveTo(x + ch, y);
+        ctx.lineTo(x + cellW - ch, y);
+        ctx.lineTo(x + cellW, y + ch);
+        ctx.lineTo(x + cellW, y + cellH - ch);
+        ctx.lineTo(x + cellW - ch, y + cellH);
+        ctx.lineTo(x + ch, y + cellH);
+        ctx.lineTo(x, y + cellH - ch);
+        ctx.lineTo(x, y + ch);
+        ctx.closePath();
+      };
+
+      drawCellPath(cCtx);
+      cCtx.fill();
+
+      // Raised silicon wafer on bump map, glossy surface on roughness map
+      drawCellPath(bCtx);
+      bCtx.fillStyle = '#d4d4d4';
+      bCtx.fill();
+
+      drawCellPath(rCtx);
+      rCtx.fillStyle = '#242424';
+      rCtx.fill();
+
+      // Fine horizontal collector fingers
+      cCtx.strokeStyle = 'rgba(200, 241, 105, 0.16)';
+      cCtx.lineWidth = 0.8;
+      bCtx.strokeStyle = '#ffffff';
+      bCtx.lineWidth = 0.6;
+      for (let fy = y + 8; fy < y + cellH - 4; fy += 8) {
+        cCtx.beginPath();
+        cCtx.moveTo(x + 2, fy);
+        cCtx.lineTo(x + cellW - 2, fy);
+        cCtx.stroke();
+
+        bCtx.beginPath();
+        bCtx.moveTo(x + 2, fy);
+        bCtx.lineTo(x + cellW - 2, fy);
+        bCtx.stroke();
       }
 
-      ctx.strokeStyle = 'rgba(232, 245, 238, 0.36)';
-      ctx.lineWidth = 1.05;
+      // Metallic silver vertical busbars (catch crisp specular sun glints)
+      cCtx.strokeStyle = 'rgba(232, 248, 240, 0.48)';
+      cCtx.lineWidth = 1.25;
+      rCtx.strokeStyle = '#080808';
+      rCtx.lineWidth = 1.5;
       for (let b = 1; b <= 3; b++) {
         const bx = x + (cellW * b) / 4;
-        ctx.beginPath();
-        ctx.moveTo(bx, y + 1);
-        ctx.lineTo(bx, y + cellH - 1);
-        ctx.stroke();
+        cCtx.beginPath();
+        cCtx.moveTo(bx, y + 1);
+        cCtx.lineTo(bx, y + cellH - 1);
+        cCtx.stroke();
+
+        rCtx.beginPath();
+        rCtx.moveTo(bx, y + 1);
+        rCtx.lineTo(bx, y + cellH - 1);
+        rCtx.stroke();
       }
     }
   }
 
-  ctx.strokeStyle = 'rgba(200, 241, 105, 0.3)';
-  ctx.lineWidth = 4;
-  ctx.strokeRect(4, 4, canvas.width - 8, canvas.height - 8);
+  // Subtle perimeter seal
+  cCtx.strokeStyle = 'rgba(200, 241, 105, 0.35)';
+  cCtx.lineWidth = 3;
+  cCtx.strokeRect(3, 3, w - 6, h - 6);
 
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = 4;
-  return texture;
+  const colorMap = new THREE.CanvasTexture(colorCanvas);
+  colorMap.colorSpace = THREE.SRGBColorSpace;
+  colorMap.anisotropy = 8;
+
+  const bumpMap = new THREE.CanvasTexture(bumpCanvas);
+  bumpMap.anisotropy = 4;
+
+  const roughnessMap = new THREE.CanvasTexture(roughCanvas);
+  roughnessMap.anisotropy = 4;
+
+  return { colorMap, bumpMap, roughnessMap };
+}
+
+function createEnvironmentMap(renderer: THREE.WebGLRenderer): THREE.WebGLRenderTarget {
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const envCanvas = document.createElement('canvas');
+  envCanvas.width = 512;
+  envCanvas.height = 256;
+  const ctx = envCanvas.getContext('2d');
+  if (ctx) {
+    // Soft forest-emerald horizon + warm sunlit upper dome for glass reflections
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, 256);
+    skyGrad.addColorStop(0.0, '#d8f3e3');
+    skyGrad.addColorStop(0.35, '#86c5a3');
+    skyGrad.addColorStop(0.5, '#c8f169');
+    skyGrad.addColorStop(0.56, '#174836');
+    skyGrad.addColorStop(1.0, '#071a13');
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(0, 0, 512, 256);
+
+    // Bright softbox reflection strips mimicking daylight clouds/sky
+    ctx.fillStyle = 'rgba(255, 251, 224, 0.85)';
+    ctx.fillRect(60, 24, 150, 26);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+    ctx.fillRect(280, 46, 170, 18);
+  }
+  const envTex = new THREE.CanvasTexture(envCanvas);
+  envTex.mapping = THREE.EquirectangularReflectionMapping;
+  envTex.colorSpace = THREE.SRGBColorSpace;
+  const rt = pmrem.fromEquirectangular(envTex);
+  envTex.dispose();
+  pmrem.dispose();
+  return rt;
+}
+
+function createDeckTexture(): THREE.CanvasTexture {
+  const size = 512;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    ctx.fillStyle = '#0b221a';
+    ctx.fillRect(0, 0, size, size);
+
+    const cx = size / 2;
+    const cy = size / 2;
+
+    // Subtle radial gradient
+    const g = ctx.createRadialGradient(cx, cy, 20, cx, cy, 250);
+    g.addColorStop(0, 'rgba(30, 117, 77, 0.42)');
+    g.addColorStop(0.65, 'rgba(12, 42, 31, 0.25)');
+    g.addColorStop(1, 'rgba(7, 22, 16, 0.95)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, size, size);
+
+    // Crisp engineering compass rings
+    ctx.strokeStyle = 'rgba(200, 241, 105, 0.14)';
+    ctx.lineWidth = 1.5;
+    [70, 130, 190, 238].forEach((r) => {
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.stroke();
+    });
+
+    // Subtle polar spokes
+    ctx.strokeStyle = 'rgba(200, 241, 105, 0.08)';
+    for (let i = 0; i < 12; i++) {
+      const a = (i * Math.PI) / 6;
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(a) * 40, cy + Math.sin(a) * 40);
+      ctx.lineTo(cx + Math.cos(a) * 240, cy + Math.sin(a) * 240);
+      ctx.stroke();
+    }
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
 }
 
 function isWebGLAvailable(): boolean {
@@ -130,181 +274,392 @@ export function SolarScene3D({ sunHour }: SolarScene3DProps) {
     const height = container.clientHeight || 420;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setSize(width, height);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.18;
+    renderer.toneMappingExposure = 1.24;
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(34, width / height, 0.1, 100);
-    camera.position.set(3.8, 5.1, 6.9);
-    camera.lookAt(0, 0.15, 0);
+    const envTarget = createEnvironmentMap(renderer);
+    scene.environment = envTarget.texture;
 
-    // Natural forest-atmosphere daylight lighting
-    const hemiLight = new THREE.HemisphereLight('#e6f4ea', '#0e2d22', 0.95);
+    const camera = new THREE.PerspectiveCamera(34, width / height, 0.1, 100);
+    camera.position.set(3.9, 4.9, 7.1);
+    camera.lookAt(0, 0.12, 0);
+
+    // Track disposable resources
+    const geometries: THREE.BufferGeometry[] = [];
+    const materials: THREE.Material[] = [];
+    const textures: THREE.Texture[] = [];
+
+    const trackGeo = <T extends THREE.BufferGeometry>(g: T): T => {
+      geometries.push(g);
+      return g;
+    };
+    const trackMat = <T extends THREE.Material>(m: T): T => {
+      materials.push(m);
+      return m;
+    };
+
+    // Forest-emerald atmospheric lighting rig with soft cast shadows
+    const hemiLight = new THREE.HemisphereLight('#e9f7ed', '#0a241b', 0.85);
     scene.add(hemiLight);
 
-    const sunLight = new THREE.DirectionalLight('#fff2cc', 3.4);
-    sunLight.position.set(6, 7, 5);
+    const sunLight = new THREE.DirectionalLight('#fff1c7', 3.6);
+    sunLight.position.set(6, 7.5, 5);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.set(1024, 1024);
+    sunLight.shadow.camera.near = 1;
+    sunLight.shadow.camera.far = 22;
+    const d = 5.2;
+    sunLight.shadow.camera.left = -d;
+    sunLight.shadow.camera.right = d;
+    sunLight.shadow.camera.top = d;
+    sunLight.shadow.camera.bottom = -d;
+    sunLight.shadow.bias = -0.0006;
+    sunLight.shadow.normalBias = 0.025;
     scene.add(sunLight);
 
-    const fillLight = new THREE.DirectionalLight('#c8f169', 0.9);
-    fillLight.position.set(-7, 2.5, -5);
-    scene.add(fillLight);
+    const rimLight = new THREE.DirectionalLight('#c8f169', 1.15);
+    rimLight.position.set(-7, 2.8, -5);
+    scene.add(rimLight);
 
-    const sunOrbGeo = new THREE.SphereGeometry(0.3, 32, 32);
-    const sunOrbMat = new THREE.MeshBasicMaterial({ color: '#fef9c3' });
-    const sunOrb = new THREE.Mesh(sunOrbGeo, sunOrbMat);
+    const underBounce = new THREE.PointLight('#1e754d', 1.4, 9);
+    underBounce.position.set(0, -0.35, 1.5);
+    scene.add(underBounce);
+
+    // Radiant sun orb + layered corona halos
+    const sunOrb = new THREE.Mesh(
+      trackGeo(new THREE.SphereGeometry(0.28, 32, 32)),
+      trackMat(new THREE.MeshBasicMaterial({ color: '#fffbe6' }))
+    );
     scene.add(sunOrb);
 
-    const sunGlowGeo = new THREE.SphereGeometry(0.72, 24, 24);
-    const sunGlowMat = new THREE.MeshBasicMaterial({
-      color: '#c8f169',
-      transparent: true,
-      opacity: 0.2,
-      depthWrite: false,
-    });
-    sunOrb.add(new THREE.Mesh(sunGlowGeo, sunGlowMat));
+    const innerHalo = new THREE.Mesh(
+      trackGeo(new THREE.SphereGeometry(0.56, 24, 24)),
+      trackMat(
+        new THREE.MeshBasicMaterial({
+          color: '#fef08a',
+          transparent: true,
+          opacity: 0.28,
+          depthWrite: false,
+        })
+      )
+    );
+    const outerHalo = new THREE.Mesh(
+      trackGeo(new THREE.SphereGeometry(1.05, 24, 24)),
+      trackMat(
+        new THREE.MeshBasicMaterial({
+          color: '#c8f169',
+          transparent: true,
+          opacity: 0.14,
+          depthWrite: false,
+        })
+      )
+    );
+    sunOrb.add(innerHalo, outerHalo);
 
+    // Dashed solar arc track
     const arcPoints: THREE.Vector3[] = [];
-    for (let i = 0; i <= 48; i++) {
-      const t = i / 48;
-      const angle = Math.PI * (0.12 + 0.76 * t);
+    for (let i = 0; i <= 56; i++) {
+      const t = i / 56;
+      const angle = Math.PI * (0.1 + 0.8 * t);
       arcPoints.push(
-        new THREE.Vector3(Math.cos(angle) * 5.2, Math.sin(angle) * 3.3 + 0.6, -2.5)
+        new THREE.Vector3(Math.cos(angle) * 5.2, Math.sin(angle) * 3.3 + 0.65, -2.5)
       );
     }
-    const arcGeo = new THREE.BufferGeometry().setFromPoints(arcPoints);
-    const arcMat = new THREE.LineDashedMaterial({
-      color: '#c8f169',
-      transparent: true,
-      opacity: 0.28,
-      dashSize: 0.18,
-      gapSize: 0.16,
-    });
-    const sunArc = new THREE.Line(arcGeo, arcMat);
+    const sunArc = new THREE.Line(
+      trackGeo(new THREE.BufferGeometry().setFromPoints(arcPoints)),
+      trackMat(
+        new THREE.LineDashedMaterial({
+          color: '#c8f169',
+          transparent: true,
+          opacity: 0.28,
+          dashSize: 0.18,
+          gapSize: 0.15,
+        })
+      )
+    );
     sunArc.computeLineDistances();
     scene.add(sunArc);
 
     const rootGroup = new THREE.Group();
     scene.add(rootGroup);
 
-    const ringGeo = new THREE.RingGeometry(3.25, 3.3, 96);
-    const ringMat = new THREE.MeshBasicMaterial({
-      color: '#c8f169',
-      transparent: true,
-      opacity: 0.22,
-      side: THREE.DoubleSide,
-    });
-    const baseRing = new THREE.Mesh(ringGeo, ringMat);
+    // Grounded architectural pedestal deck receiving real soft shadows
+    const deckTex = createDeckTexture();
+    textures.push(deckTex);
+
+    const deck = new THREE.Mesh(
+      trackGeo(new THREE.CylinderGeometry(3.15, 3.32, 0.18, 72)),
+      trackMat(
+        new THREE.MeshStandardMaterial({
+          map: deckTex,
+          roughness: 0.45,
+          metalness: 0.32,
+        })
+      )
+    );
+    deck.position.y = -0.92;
+    deck.receiveShadow = true;
+    rootGroup.add(deck);
+
+    // Glowing recessed energy perimeter ring + counter-rotating outer ticks ring
+    const baseRing = new THREE.Mesh(
+      trackGeo(new THREE.RingGeometry(3.28, 3.35, 96)),
+      trackMat(
+        new THREE.MeshBasicMaterial({
+          color: '#c8f169',
+          transparent: true,
+          opacity: 0.45,
+          side: THREE.DoubleSide,
+        })
+      )
+    );
     baseRing.rotation.x = -Math.PI / 2;
     baseRing.position.y = -0.82;
     rootGroup.add(baseRing);
 
-    const innerRingGeo = new THREE.RingGeometry(2.3, 2.33, 80);
-    const innerRingMat = new THREE.MeshBasicMaterial({
-      color: '#2fa16b',
-      transparent: true,
-      opacity: 0.28,
-      side: THREE.DoubleSide,
-    });
-    const innerRing = new THREE.Mesh(innerRingGeo, innerRingMat);
-    innerRing.rotation.x = -Math.PI / 2;
-    innerRing.position.y = -0.82;
-    rootGroup.add(innerRing);
+    const outerPulseRing = new THREE.Mesh(
+      trackGeo(new THREE.RingGeometry(3.52, 3.56, 96)),
+      trackMat(
+        new THREE.MeshBasicMaterial({
+          color: '#34d399',
+          transparent: true,
+          opacity: 0.22,
+          side: THREE.DoubleSide,
+        })
+      )
+    );
+    outerPulseRing.rotation.x = -Math.PI / 2;
+    outerPulseRing.position.y = -0.84;
+    rootGroup.add(outerPulseRing);
 
-    const cellTexture = createSolarCellTexture();
-    const cellMat = new THREE.MeshPhysicalMaterial({
-      map: cellTexture,
-      roughness: 0.17,
-      metalness: 0.34,
-      clearcoat: 1.0,
-      clearcoatRoughness: 0.08,
-      reflectivity: 0.9,
-    });
-    const frameMat = new THREE.MeshStandardMaterial({
-      color: '#17221d',
-      metalness: 0.85,
-      roughness: 0.28,
-    });
-    const railMat = new THREE.MeshStandardMaterial({
-      color: '#a3b3aa',
-      metalness: 0.82,
-      roughness: 0.3,
-    });
-    const backMat = new THREE.MeshStandardMaterial({
-      color: '#0e221b',
-      metalness: 0.35,
-      roughness: 0.55,
-    });
+    // Orbiting energy node along the outer ring
+    const pulseNode = new THREE.Mesh(
+      trackGeo(new THREE.SphereGeometry(0.065, 16, 16)),
+      trackMat(new THREE.MeshBasicMaterial({ color: '#c8f169' }))
+    );
+    rootGroup.add(pulseNode);
 
+    // PBR Solar Materials (clearcoat glass + bump + roughness + env reflections)
+    const { colorMap, bumpMap, roughnessMap } = createSolarTextures();
+    textures.push(colorMap, bumpMap, roughnessMap);
+
+    const cellMat = trackMat(
+      new THREE.MeshPhysicalMaterial({
+        map: colorMap,
+        bumpMap,
+        bumpScale: 0.012,
+        roughnessMap,
+        roughness: 0.28,
+        metalness: 0.42,
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.05,
+        reflectivity: 1.0,
+        envMapIntensity: 1.35,
+      })
+    );
+
+    const frameMat = trackMat(
+      new THREE.MeshStandardMaterial({
+        color: '#1b2b24',
+        metalness: 0.9,
+        roughness: 0.22,
+        envMapIntensity: 1.1,
+      })
+    );
+
+    const railMat = trackMat(
+      new THREE.MeshStandardMaterial({
+        color: '#b4c4ba',
+        metalness: 0.86,
+        roughness: 0.25,
+        envMapIntensity: 1.2,
+      })
+    );
+
+    const backMat = trackMat(
+      new THREE.MeshStandardMaterial({
+        color: '#0c1f18',
+        metalness: 0.3,
+        roughness: 0.62,
+      })
+    );
+
+    const jBoxMat = trackMat(
+      new THREE.MeshStandardMaterial({
+        color: '#0f1714',
+        metalness: 0.25,
+        roughness: 0.7,
+      })
+    );
+
+    const accentEdgeMat = trackMat(
+      new THREE.MeshBasicMaterial({
+        color: '#c8f169',
+        transparent: true,
+        opacity: 0.62,
+      })
+    );
+
+    // Tilted 3-panel tracker assembly
     const arrayPivot = new THREE.Group();
-    arrayPivot.position.set(0, 0.32, 0);
+    arrayPivot.position.set(0, 0.36, 0);
     arrayPivot.rotation.x = 0.44;
     rootGroup.add(arrayPivot);
 
     const panelW = 1.26;
     const panelH = 2.08;
-    const panelThick = 0.06;
+    const panelThick = 0.065;
+    const rimThick = 0.045;
+    const rimHeight = 0.088;
     const cols = 3;
     const spacingX = 1.38;
 
-    const frameGeo = new THREE.BoxGeometry(panelW + 0.07, panelThick, panelH + 0.07);
-    const faceGeo = new THREE.PlaneGeometry(panelW, panelH);
-    const backGeo = new THREE.PlaneGeometry(panelW - 0.04, panelH - 0.04);
-    const edgeGeo = new THREE.BoxGeometry(panelW + 0.07, 0.015, 0.015);
-    const edgeMat = new THREE.MeshBasicMaterial({
-      color: '#c8f169',
-      transparent: true,
-      opacity: 0.55,
-    });
+    const coreGeo = trackGeo(new THREE.BoxGeometry(panelW, panelThick, panelH));
+    const faceGeo = trackGeo(new THREE.PlaneGeometry(panelW - 0.02, panelH - 0.02));
+    const sideBarGeo = trackGeo(new THREE.BoxGeometry(rimThick, rimHeight, panelH + rimThick * 2));
+    const endBarGeo = trackGeo(new THREE.BoxGeometry(panelW, rimHeight, rimThick));
+    const accentLipGeo = trackGeo(new THREE.BoxGeometry(panelW + rimThick * 2, 0.014, 0.014));
+    const jBoxGeo = trackGeo(new THREE.BoxGeometry(0.28, 0.055, 0.18));
+    const clampGeo = trackGeo(new THREE.BoxGeometry(0.08, 0.045, 0.1));
 
     for (let i = 0; i < cols; i++) {
       const panelGroup = new THREE.Group();
       panelGroup.position.set((i - (cols - 1) / 2) * spacingX, 0.08, 0);
-      panelGroup.add(new THREE.Mesh(frameGeo, frameMat));
+
+      // Core slab + recessed cell glass + backsheet
+      const core = new THREE.Mesh(coreGeo, backMat);
+      core.castShadow = true;
+      core.receiveShadow = true;
+      panelGroup.add(core);
 
       const front = new THREE.Mesh(faceGeo, cellMat);
       front.rotation.x = -Math.PI / 2;
-      front.position.y = panelThick / 2 + 0.004;
+      front.position.y = panelThick / 2 + 0.002;
+      front.receiveShadow = true;
       panelGroup.add(front);
 
-      const back = new THREE.Mesh(backGeo, backMat);
-      back.rotation.x = Math.PI / 2;
-      back.position.y = -panelThick / 2 - 0.004;
-      panelGroup.add(back);
+      // Raised beveled anodized frame perimeter (4 true edge bars!)
+      const leftBar = new THREE.Mesh(sideBarGeo, frameMat);
+      leftBar.position.set(-(panelW + rimThick) / 2, 0.008, 0);
+      leftBar.castShadow = true;
 
-      const edge = new THREE.Mesh(edgeGeo, edgeMat);
-      edge.position.set(0, panelThick / 2 + 0.002, panelH / 2 + 0.036);
-      panelGroup.add(edge);
+      const rightBar = new THREE.Mesh(sideBarGeo, frameMat);
+      rightBar.position.set((panelW + rimThick) / 2, 0.008, 0);
+      rightBar.castShadow = true;
+
+      const topBar = new THREE.Mesh(endBarGeo, frameMat);
+      topBar.position.set(0, 0.008, -(panelH + rimThick) / 2);
+      topBar.castShadow = true;
+
+      const botBar = new THREE.Mesh(endBarGeo, frameMat);
+      botBar.position.set(0, 0.008, (panelH + rimThick) / 2);
+      botBar.castShadow = true;
+
+      panelGroup.add(leftBar, rightBar, topBar, botBar);
+
+      // Subtle solar-lime leading edge indicator
+      const lip = new THREE.Mesh(accentLipGeo, accentEdgeMat);
+      lip.position.set(0, rimHeight / 2 + 0.01, panelH / 2 + rimThick);
+      panelGroup.add(lip);
+
+      // Rear junction box detail
+      const jBox = new THREE.Mesh(jBoxGeo, jBoxMat);
+      jBox.position.set(0, -panelThick / 2 - 0.028, -0.35);
+      panelGroup.add(jBox);
+
+      // Mounting clamps on rails
+      [-0.58, 0.58].forEach((rz) => {
+        const clamp = new THREE.Mesh(clampGeo, railMat);
+        clamp.position.set(-0.42, -0.02, rz);
+        const clampR = new THREE.Mesh(clampGeo, railMat);
+        clampR.position.set(0.42, -0.02, rz);
+        panelGroup.add(clamp, clampR);
+      });
 
       arrayPivot.add(panelGroup);
     }
 
-    const railGeo = new THREE.BoxGeometry(cols * spacingX + 0.15, 0.06, 0.08);
+    // Structural mounting rails + central tracker torque tube + bearing housings
+    const railGeo = trackGeo(new THREE.BoxGeometry(cols * spacingX + 0.16, 0.06, 0.08));
     const railBack = new THREE.Mesh(railGeo, railMat);
     railBack.position.set(0, 0.01, -0.58);
+    railBack.castShadow = true;
     const railFront = new THREE.Mesh(railGeo, railMat);
     railFront.position.set(0, 0.01, 0.58);
+    railFront.castShadow = true;
     arrayPivot.add(railBack, railFront);
 
-    const tubeGeo = new THREE.CylinderGeometry(0.065, 0.065, cols * spacingX + 0.25, 20);
-    const torqueTube = new THREE.Mesh(tubeGeo, railMat);
+    const torqueTube = new THREE.Mesh(
+      trackGeo(new THREE.CylinderGeometry(0.068, 0.068, cols * spacingX + 0.34, 24)),
+      railMat
+    );
     torqueTube.rotation.z = Math.PI / 2;
-    torqueTube.position.set(0, -0.09, 0);
+    torqueTube.position.set(0, -0.095, 0);
+    torqueTube.castShadow = true;
     arrayPivot.add(torqueTube);
 
-    const postGeo = new THREE.BoxGeometry(0.11, 1.12, 0.11);
-    const footGeo = new THREE.CylinderGeometry(0.24, 0.28, 0.12, 24);
+    // Cross gusset braces connecting pedestal posts
+    const postGeo = trackGeo(new THREE.BoxGeometry(0.115, 1.24, 0.115));
+    const footGeo = trackGeo(new THREE.CylinderGeometry(0.24, 0.3, 0.12, 24));
+    const collarGeo = trackGeo(new THREE.CylinderGeometry(0.12, 0.12, 0.16, 20));
     [-1.4, 1.4].forEach((sx) => {
       const post = new THREE.Mesh(postGeo, railMat);
-      post.position.set(sx, -0.26, 0);
+      post.position.set(sx, -0.25, 0);
+      post.castShadow = true;
+      post.receiveShadow = true;
       rootGroup.add(post);
+
+      const collar = new THREE.Mesh(collarGeo, frameMat);
+      collar.rotation.z = Math.PI / 2;
+      collar.position.set(sx, 0.27, 0);
+      rootGroup.add(collar);
 
       const foot = new THREE.Mesh(footGeo, frameMat);
       foot.position.set(sx, -0.78, 0);
+      foot.castShadow = true;
+      foot.receiveShadow = true;
       rootGroup.add(foot);
     });
 
+    const crossBeam = new THREE.Mesh(
+      trackGeo(new THREE.BoxGeometry(2.8, 0.055, 0.055)),
+      frameMat
+    );
+    crossBeam.position.set(0, -0.52, 0);
+    crossBeam.castShadow = true;
+    rootGroup.add(crossBeam);
+
+    // Floating ambient solar photon motes drifting gently around the array
+    const particleCount = 65;
+    const positions = new Float32Array(particleCount * 3);
+    const speeds = new Float32Array(particleCount);
+    for (let i = 0; i < particleCount; i++) {
+      const radius = 1.6 + ((i * 37) % 100) / 48;
+      const theta = (i * 2.39996) % (Math.PI * 2);
+      positions[i * 3] = Math.cos(theta) * radius;
+      positions[i * 3 + 1] = -0.6 + ((i * 19) % 100) / 30;
+      positions[i * 3 + 2] = Math.sin(theta) * radius;
+      speeds[i] = 0.08 + ((i * 13) % 10) * 0.015;
+    }
+    const particleGeo = trackGeo(new THREE.BufferGeometry());
+    particleGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    const particleMat = trackMat(
+      new THREE.PointsMaterial({
+        color: '#c8f169',
+        size: 0.045,
+        transparent: true,
+        opacity: 0.55,
+        depthWrite: false,
+      })
+    );
+    const motes = new THREE.Points(particleGeo, particleMat);
+    rootGroup.add(motes);
+
+    // Interactive orbit / drag / double-click reset
     const targetRot = { x: 0, y: 0 };
     let isDragging = false;
     let dragStartX = 0;
@@ -322,25 +677,31 @@ export function SolarScene3D({ sunHour }: SolarScene3DProps) {
     };
     const handlePointerMove = (e: PointerEvent) => {
       if (isDragging) {
-        dragOffsetY += (e.clientX - dragStartX) * 0.006;
-        dragOffsetX = Math.max(-0.35, Math.min(0.35, dragOffsetX + (e.clientY - dragStartY) * 0.004));
+        dragOffsetY += (e.clientX - dragStartX) * 0.008;
+        dragOffsetX = Math.max(-0.32, Math.min(0.32, dragOffsetX + (e.clientY - dragStartY) * 0.005));
         dragStartX = e.clientX;
         dragStartY = e.clientY;
         return;
       }
       const rect = container.getBoundingClientRect();
-      targetRot.y = ((e.clientX - rect.left) / rect.width - 0.5) * 0.42;
-      targetRot.x = ((e.clientY - rect.top) / rect.height - 0.5) * 0.18;
+      targetRot.y = ((e.clientX - rect.left) / rect.width - 0.5) * 0.44;
+      targetRot.x = ((e.clientY - rect.top) / rect.height - 0.5) * 0.2;
     };
     const handlePointerLeave = () => {
       isDragging = false;
       targetRot.x = 0;
       targetRot.y = 0;
     };
+    const handleDoubleClick = () => {
+      dragOffsetX = 0;
+      dragOffsetY = 0;
+    };
+
     container.addEventListener('pointerdown', handlePointerDown);
     window.addEventListener('pointerup', handlePointerUp);
     container.addEventListener('pointermove', handlePointerMove);
     container.addEventListener('pointerleave', handlePointerLeave);
+    container.addEventListener('dblclick', handleDoubleClick);
 
     const resizeObserver = new ResizeObserver((entries) => {
       for (const entry of entries) {
@@ -361,31 +722,48 @@ export function SolarScene3D({ sunHour }: SolarScene3DProps) {
 
     const animate = () => {
       frameId = requestAnimationFrame(animate);
-      // Skip expensive GPU rendering when browser tab is hidden
       if (document.hidden) return;
       const elapsed = clock.getElapsedTime();
 
       const norm = Math.max(0, Math.min(1, (sunHourRef.current - 6) / 12));
-      const angle = Math.PI * (0.12 + 0.76 * (1 - norm));
+      const angle = Math.PI * (0.1 + 0.8 * (1 - norm));
       const sx = Math.cos(angle) * 5.2;
-      const sy = Math.sin(angle) * 3.3 + 0.6;
+      const sy = Math.sin(angle) * 3.3 + 0.65;
       sunOrb.position.set(sx, sy, -2.5);
-      sunLight.position.set(sx * 1.15, sy + 1.8, 3.2);
+      sunLight.position.set(sx * 1.15, sy + 2.0, 3.6);
 
       const noon = Math.sin(norm * Math.PI);
-      const sunCol = new THREE.Color().setHSL(0.14 + noon * 0.05, 0.78, 0.72 + noon * 0.18);
+      const sunCol = new THREE.Color().setHSL(0.13 + noon * 0.05, 0.82, 0.72 + noon * 0.18);
       sunLight.color.copy(sunCol);
-      sunLight.intensity = 2.0 + noon * 2.0;
-      sunOrbMat.color.copy(sunCol);
+      sunLight.intensity = 2.2 + noon * 2.2;
+      (sunOrb.material as THREE.MeshBasicMaterial).color.copy(sunCol);
+      outerHalo.scale.setScalar(0.95 + Math.sin(elapsed * 1.6) * 0.07);
 
-      const trackerTiltZ = (norm - 0.5) * -0.3;
+      // Single-axis solar tracker follow
+      const trackerTiltZ = (norm - 0.5) * -0.32;
       arrayPivot.rotation.z += (trackerTiltZ - arrayPivot.rotation.z) * 0.06;
 
-      const idleY = reducedMotion ? 0 : Math.sin(elapsed * 0.42) * 0.07;
-      rootGroup.rotation.y += (targetRot.y + dragOffsetY + idleY - rootGroup.rotation.y) * 0.06;
-      rootGroup.rotation.x += (targetRot.x + dragOffsetX - rootGroup.rotation.x) * 0.06;
+      // Damped interactive orbit + gentle idle float
+      const idleY = reducedMotion ? 0 : Math.sin(elapsed * 0.42) * 0.08;
+      rootGroup.rotation.y += (targetRot.y + dragOffsetY + idleY - rootGroup.rotation.y) * 0.065;
+      rootGroup.rotation.x += (targetRot.x + dragOffsetX - rootGroup.rotation.x) * 0.065;
+
+      // Orbiting photon pulse node & subtle base ring drift
+      const nodeAngle = elapsed * 0.55;
+      pulseNode.position.set(Math.cos(nodeAngle) * 3.54, -0.82, Math.sin(nodeAngle) * 3.54);
       baseRing.rotation.z = elapsed * 0.06;
-      innerRing.rotation.z = -elapsed * 0.1;
+      outerPulseRing.rotation.z = -elapsed * 0.08;
+
+      // Gentle upward photon mote drift
+      if (!reducedMotion) {
+        const posAttr = particleGeo.getAttribute('position') as THREE.BufferAttribute;
+        for (let i = 0; i < particleCount; i++) {
+          let ny = posAttr.getY(i) + speeds[i] * 0.014;
+          if (ny > 2.6) ny = -0.65;
+          posAttr.setY(i, ny);
+        }
+        posAttr.needsUpdate = true;
+      }
 
       renderer.render(scene, camera);
     };
@@ -400,30 +778,12 @@ export function SolarScene3D({ sunHour }: SolarScene3DProps) {
       window.removeEventListener('pointerup', handlePointerUp);
       container.removeEventListener('pointermove', handlePointerMove);
       container.removeEventListener('pointerleave', handlePointerLeave);
-      cellTexture.dispose();
-      cellMat.dispose();
-      frameMat.dispose();
-      railMat.dispose();
-      backMat.dispose();
-      frameGeo.dispose();
-      faceGeo.dispose();
-      backGeo.dispose();
-      edgeGeo.dispose();
-      edgeMat.dispose();
-      railGeo.dispose();
-      tubeGeo.dispose();
-      postGeo.dispose();
-      footGeo.dispose();
-      sunOrbGeo.dispose();
-      sunOrbMat.dispose();
-      sunGlowGeo.dispose();
-      sunGlowMat.dispose();
-      arcGeo.dispose();
-      arcMat.dispose();
-      ringGeo.dispose();
-      ringMat.dispose();
-      innerRingGeo.dispose();
-      innerRingMat.dispose();
+      container.removeEventListener('dblclick', handleDoubleClick);
+
+      geometries.forEach((g) => g.dispose());
+      materials.forEach((m) => m.dispose());
+      textures.forEach((t) => t.dispose());
+      envTarget.dispose();
       renderer.dispose();
       if (renderer.domElement.parentNode === container) {
         container.removeChild(renderer.domElement);
@@ -454,9 +814,10 @@ export function SolarScene3D({ sunHour }: SolarScene3DProps) {
   return (
     <div
       ref={containerRef}
+      title="Drag to orbit · Double-click to reset"
       className="h-full w-full cursor-grab touch-none active:cursor-grabbing"
       role="img"
-      aria-label="Interactive 3D solar panel array tracking simulated sunlight"
+      aria-label="Interactive 3D solar panel array tracking simulated sunlight with shadows and reflections"
     />
   );
 }
