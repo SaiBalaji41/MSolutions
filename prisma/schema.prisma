@@ -252,3 +252,70 @@ model AuditLog {
   @@index([entityType, createdAt])
   @@index([adminId, createdAt])
 }
+
+// ============================================================
+// Universal Biometric Integration Models (Encrypted Templates Only)
+// ============================================================
+
+model BiometricDevice {
+  id                String   @id @default(cuid())
+  serialNumber      String   @unique
+  name              String
+  protocol          String   // adms-http | zk-tcp-4370 | fido2-ctap2 | iso-7816-apdu
+  transport         String
+  supportedTypes    Json     @default("[]")
+  status            String   @default("disconnected")
+  lastSeenAt        DateTime?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  enrollments BiometricEnrollment[]
+
+  @@index([protocol, status])
+}
+
+model BiometricConsent {
+  id            String    @id @default(cuid())
+  subjectId     String
+  modalityCode  Int
+  purpose       String
+  policyVersion String
+  grantedAt     DateTime  @default(now())
+  withdrawnAt   DateTime?
+
+  @@index([subjectId, modalityCode])
+}
+
+model BiometricEnrollment {
+  id                String          @id @default(cuid())
+  subjectId         String
+  deviceId          String?
+  device            BiometricDevice? @relation(fields: [deviceId], references: [id], onDelete: SetNull)
+  modalityCode      Int
+  keyVersion        String          @default("v1")
+  ivBase64          String
+  authTagBase64     String
+  ciphertextBase64  String          // AES-256-GCM encrypted template only — never raw images
+  qualityScore      Int?
+  revokedAt         DateTime?
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+
+  @@index([subjectId, modalityCode])
+  @@index([revokedAt])
+}
+
+model BiometricAuditEvent {
+  id            String   @id @default(cuid())
+  correlationId String
+  actorId       String
+  action        String
+  deviceId      String?
+  modalityCode  Int?
+  outcome       String   // SUCCESS | DENIED | FAILED | HARDWARE_REQUIRED
+  metadata      Json?    // Never store raw templates, images, audio, or PINs
+  createdAt     DateTime @default(now())
+
+  @@index([correlationId])
+  @@index([createdAt])
+}

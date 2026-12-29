@@ -3,6 +3,7 @@ import { Link, NavLink, useNavigate } from 'react-router-dom';
 import {
   AlertTriangle,
   FileText,
+  Fingerprint,
   FolderKanban,
   FolderTree,
   History,
@@ -41,6 +42,7 @@ const SIDEBAR_LINKS = [
   { label: 'Media Library', to: '/admin/media', icon: ImageIcon },
   { label: 'Administrators', to: '/admin/administrators', icon: Users },
   { label: 'Audit Logs', to: '/admin/audit-logs', icon: History },
+  { label: 'Biometrics', to: '/admin/biometric', icon: Fingerprint },
   { label: 'Settings', to: '/admin/settings', icon: Settings },
 ];
 

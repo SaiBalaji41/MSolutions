@@ -51,6 +51,9 @@ const AdminLoginPage = lazy(() =>
 const AdminDashboardPage = lazy(() =>
   import('./pages/admin/AdminDashboardPage').then((m) => ({ default: m.AdminDashboardPage }))
 );
+const AdminBiometricPage = lazy(() =>
+  import('./pages/admin/AdminBiometricPage').then((m) => ({ default: m.AdminBiometricPage }))
+);
 const AdminSectionPage = lazy(() =>
   import('./pages/admin/AdminSectionPage').then((m) => ({ default: m.AdminSectionPage }))
 );
@@ -90,6 +93,7 @@ export function App() {
             <Route path="/admin/administrators" element={<AdminSectionPage title="Administrators" endpoint="/api/admin/session" requiredRole="admins:manage" description="SUPER_ADMIN control over administrator roles, activation, and deactivation." />} />
             <Route path="/admin/audit-logs" element={<AdminSectionPage title="Audit Logs" endpoint="/api/admin/dashboard" requiredRole="audit:read" description="Review logins, logouts, CRUD operations, and settings changes without exposing secrets." />} />
             <Route path="/admin/settings" element={<AdminSectionPage title="Website Settings" endpoint="/api/admin/content" requiredRole="settings:manage" description="Update verified company details, contact info, WhatsApp number, social links, and SEO defaults." />} />
+            <Route path="/admin/biometric" element={<AdminBiometricPage />} />
 
             <Route
               path="*"
