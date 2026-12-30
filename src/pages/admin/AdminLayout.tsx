@@ -46,7 +46,15 @@ const SIDEBAR_LINKS = [
   { label: 'Settings', to: '/admin/settings', icon: Settings },
 ];
 
-export function AdminLayout({ children, title }: { children: ReactNode; title: string }) {
+export function AdminLayout({
+  children,
+  title,
+  renderWhileUnconfigured = false,
+}: {
+  children: ReactNode;
+  title: string;
+  renderWhileUnconfigured?: boolean;
+}) {
   const navigate = useNavigate();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [authState, setAuthState] = useState<'checking' | 'authenticated' | 'unconfigured'>('checking');
@@ -254,6 +262,7 @@ export function AdminLayout({ children, title }: { children: ReactNode; title: s
                 No fabricated metrics or mock login bypass are rendered here. Complete the setup
                 steps in <code>docs/DATABASE_SETUP_AND_MIGRATIONS.md</code> to activate live data.
               </div>
+              {renderWhileUnconfigured && <div className="pt-2">{children}</div>}
             </div>
           )}
 
