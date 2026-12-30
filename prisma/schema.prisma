@@ -319,3 +319,76 @@ model BiometricAuditEvent {
   @@index([correlationId])
   @@index([createdAt])
 }
+
+// ============================================================
+// Extended Platform Models (Customers, Employees, Services, Ops)
+// ============================================================
+
+model Customer {
+  id        String   @id @default(cuid())
+  name      String
+  email     String?
+  phone     String
+  company   String?
+  location  String?
+  segment   String   @default("residential") // residential | commercial | industrial | agricultural
+  notes     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([phone])
+  @@index([segment])
+}
+
+model Employee {
+  id           String   @id @default(cuid())
+  employeeCode String   @unique
+  name         String
+  email        String?  @unique
+  phone        String?
+  department   String?
+  designation  String?
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([department, isActive])
+}
+
+model Service {
+  id             String        @id @default(cuid())
+  title          String
+  slug           String        @unique
+  category       String        // installation | maintenance | audit
+  summary        String
+  description    String
+  status         PublishStatus @default(DRAFT)
+  seoTitle       String?
+  seoDescription String?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  @@index([category, status])
+}
+
+model DeviceSession {
+  id        String   @id @default(cuid())
+  deviceId  String
+  actorId   String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([deviceId, expiresAt])
+}
+
+model WebhookLog {
+  id         String   @id @default(cuid())
+  targetUrl  String
+  eventType  String
+  statusCode Int?
+  ok         Boolean  @default(false)
+  errorText  String?
+  createdAt  DateTime @default(now())
+
+  @@index([eventType, createdAt])
+}

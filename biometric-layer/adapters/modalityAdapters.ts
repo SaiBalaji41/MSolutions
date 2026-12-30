@@ -390,6 +390,21 @@ export class Fido2HardwareKeyAdapter extends BaseModalityAdapter {
   }
 }
 
+export class SignatureAdapter extends BaseModalityAdapter {
+  constructor() {
+    super({
+      id: 'adapter-signature',
+      modality: BiometricType.General,
+      label: 'Dynamic Signature Verification (ISO 19794-7)',
+      transport: 'vendor-sdk',
+      livenessSupported: false,
+      supportsIdentify1toN: false,
+      codeWhenUnavailable: 'SDK_REQUIRED',
+      blockerReason: 'Signature pad / stylus tablet SDK required (ISO/IEC 19794-7 time-series metadata ready).',
+    });
+  }
+}
+
 export function createAllModalityAdapters(): IBiometricModalityAdapter[] {
   return [
     new FingerprintAdapter(),
@@ -399,6 +414,7 @@ export function createAllModalityAdapters(): IBiometricModalityAdapter[] {
     new VoiceAdapter(),
     new PalmAdapter(),
     new HandGeometryAdapter(),
+    new SignatureAdapter(),
     new MultimodalAdapter(),
     new Fido2HardwareKeyAdapter(),
   ];

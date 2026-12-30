@@ -9,6 +9,7 @@ import {
   KeyRound,
   Lock,
   Mic,
+  PenTool,
   RefreshCw,
   ScanFace,
   ShieldAlert,
@@ -127,6 +128,15 @@ const KNOWN_MODALITIES: ReadonlyArray<{
     identify: false,
     icon: Hand,
     reason: 'Vendor hand-geometry reader & SDK required.',
+  },
+  {
+    id: 'adapter-signature',
+    label: 'Dynamic Signature (ISO 19794-7)',
+    transport: 'vendor-sdk',
+    liveness: false,
+    identify: false,
+    icon: PenTool,
+    reason: 'Signature pad / stylus SDK required (ISO/IEC 19794-7 metadata schema ready).',
   },
   {
     id: 'adapter-multimodal',
@@ -401,7 +411,7 @@ export function AdminBiometricPage() {
                 Universal Biometric &amp; Op-Code Engine
               </h2>
               <p className="mt-2 max-w-2xl text-sm text-forest-100/80">
-                Inspect all 9 biometric modality adapters, explore verified bidirectional protocol
+                Inspect all 10 biometric modality adapters, explore verified bidirectional protocol
                 frames, and test consent-gated enrollment without ever faking live hardware
                 authentication.
               </p>
@@ -543,7 +553,7 @@ export function AdminBiometricPage() {
                 Click Any Card To Switch Live Visualizer
               </p>
               <h3 className="font-display text-lg font-bold text-primary">
-                9 Independent Biometric Modality Adapters
+                10 Independent Biometric Modality Adapters
               </h3>
             </div>
           </div>

@@ -17,6 +17,12 @@ const SolutionsPage = lazy(() =>
 const SolutionDetailPage = lazy(() =>
   import('./pages/SolutionDetailPage').then((m) => ({ default: m.SolutionDetailPage }))
 );
+const ServicesPage = lazy(() =>
+  import('./pages/ServicesPage').then((m) => ({ default: m.ServicesPage }))
+);
+const FaqPage = lazy(() =>
+  import('./pages/FaqPage').then((m) => ({ default: m.FaqPage }))
+);
 const ProjectsPage = lazy(() => import('./pages/ProjectsPage').then((m) => ({ default: m.ProjectsPage })));
 const ProjectDetailPage = lazy(() =>
   import('./pages/ProjectDetailPage').then((m) => ({ default: m.ProjectDetailPage }))
@@ -107,6 +113,9 @@ export function App() {
                       <Route path="/products/:slug" element={<ProductRouteResolver />} />
                       <Route path="/solutions" element={<SolutionsPage />} />
                       <Route path="/solutions/:slug" element={<SolutionDetailPage />} />
+                      <Route path="/services/installation" element={<ServicesPage mode="installation" />} />
+                      <Route path="/services/maintenance" element={<ServicesPage mode="maintenance" />} />
+                      <Route path="/faq" element={<FaqPage />} />
                       <Route path="/projects" element={<ProjectsPage />} />
                       <Route path="/projects/:slug" element={<ProjectDetailPage />} />
                       <Route path="/calculator" element={<CalculatorPage />} />

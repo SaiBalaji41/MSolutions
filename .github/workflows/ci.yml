@@ -1,0 +1,45 @@
+name: CI — Lint, Typecheck, Test & Build
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js LTS
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: ESLint (src + api)
+        run: npm run lint
+
+      - name: ESLint (biometric-layer)
+        run: npx eslint biometric-layer
+
+      - name: TypeScript strict check (app)
+        run: npx tsc -b --noEmit
+
+      - name: TypeScript strict check (biometric-layer)
+        run: npx tsc --noEmit --strict --target ES2022 --module ESNext --moduleResolution bundler --esModuleInterop --skipLibCheck --types node biometric-layer/index.ts
+
+      - name: Run unit & integration tests (Vitest)
+        run: npm test
+
+      - name: Production Vite build
+        run: npm run build
+
+      - name: Dependency audit (non-blocking report)
+        run: npm audit --omit=dev || true

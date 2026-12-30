@@ -29,7 +29,7 @@ import {
 describe('Universal Biometric Layer — 9 Modality Adapters & Capability Honesty', () => {
   it('implements common BioAPI-inspired contract across all 9 modalities with honest capability flags', async () => {
     const adapters = createAllModalityAdapters();
-    expect(adapters).toHaveLength(9);
+    expect(adapters).toHaveLength(10);
 
     for (const adapter of adapters) {
       await adapter.initialize();
@@ -281,7 +281,7 @@ describe('Universal Biometric Layer — 15 REST API Endpoints & Auth', () => {
     expect(health.status).toBe(200);
     const healthJson = (await health.json()) as { correlationId: string; data: { totalAdapters: number } };
     expect(healthJson.correlationId).toMatch(/^bio_/);
-    expect(healthJson.data.totalAdapters).toBe(9);
+    expect(healthJson.data.totalAdapters).toBe(10);
 
     // Protected route rejects missing token -> 401
     expect((await fetch(`${base}/api/biometric/devices`)).status).toBe(401);

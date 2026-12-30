@@ -11,6 +11,9 @@ export const ROUTES = {
   productDetail: (slug: string) => `/products/${slug}`,
   solutions: '/solutions',
   solutionDetail: (slug: string) => `/solutions/${slug}`,
+  installationService: '/services/installation',
+  maintenanceService: '/services/maintenance',
+  faq: '/faq',
   projects: '/projects',
   calculator: '/solar-calculator',
   requestQuote: '/request-quote',
@@ -35,12 +38,15 @@ export const FOOTER_COMPANY_LINKS: NavItem[] = [
   { label: 'Solar Products', href: ROUTES.products },
   { label: 'Projects', href: ROUTES.projects },
   { label: 'Resources & Blog', href: ROUTES.resources },
+  { label: 'Frequently Asked Questions', href: ROUTES.faq },
 ];
 
 export const FOOTER_SOLUTION_LINKS: NavItem[] = [
   { label: 'Residential Solar', href: ROUTES.solutionDetail('residential') },
   { label: 'Commercial Solar', href: ROUTES.solutionDetail('commercial') },
   { label: 'Industrial Solar', href: ROUTES.solutionDetail('industrial') },
-  { label: 'On-Grid / Off-Grid / Hybrid', href: ROUTES.solutionDetail('hybrid') },
+  { label: 'Agricultural Solar', href: ROUTES.solutionDetail('agricultural') },
+  { label: 'Installation Services', href: ROUTES.installationService },
+  { label: 'Maintenance & Support', href: ROUTES.maintenanceService },
   { label: 'Savings Calculator', href: ROUTES.calculator },
 ];

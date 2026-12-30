@@ -1,5 +1,5 @@
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { Eye, Fingerprint, Hand, KeyRound, Mic, ScanFace, ShieldAlert, ShieldCheck } from 'lucide-react';
+import { Eye, Fingerprint, Hand, KeyRound, Mic, PenTool, ScanFace, ShieldAlert, ShieldCheck } from 'lucide-react';
 
 export type VisualModalityKey =
   | 'adapter-fingerprint'
@@ -28,6 +28,7 @@ const MODALITY_META: Record<string, { icon: typeof Fingerprint; code: string; sp
   'adapter-voice': { icon: Mic, code: 'BIO-TYPE 03', spec: 'Acoustic Spectral Print' },
   'adapter-palm': { icon: Hand, code: 'BIO-TYPE 06 / 08', spec: 'Sub-Dermal Vein + Print Geometry' },
   'adapter-hand-geometry': { icon: Hand, code: 'BIO-TYPE 00', spec: '3D Silhouette Proportions (SDK)' },
+  'adapter-signature': { icon: PenTool, code: 'ISO 19794-7', spec: 'Dynamic Pen Time-Series (X/Y/Pressure)' },
   'adapter-multimodal': { icon: ShieldCheck, code: 'MULTI-MODAL', spec: 'Fused Face + FP / Card Factor' },
   'adapter-fido2': { icon: KeyRound, code: 'FIDO2 / CTAP2', spec: 'Hardware Cryptographic Assertion' },
 };

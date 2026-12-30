@@ -211,12 +211,40 @@ export const SOLUTIONS: SolutionDetail[] = [
     ],
     recommendedSystemTypes: ['residential', 'commercial', 'rooftop'],
   },
+  {
+    slug: 'agricultural',
+    shortTitle: 'Agricultural',
+    title: 'Agricultural Solar Solutions',
+    group: 'Segment',
+    tagline: 'Clean daytime power for irrigation pumps, cold storage, and farm operations.',
+    summary:
+      'Agricultural solar systems help farms, dairy units, poultry operations, and rural facilities replace variable diesel pumping and daytime power expenses with dependable solar generation.',
+    image: '/images/utility-solar-farm.webp',
+    imageAlt: 'Ground-mounted solar panels suited for agricultural land and irrigation pumping',
+    idealFor: [
+      'Agricultural irrigation water pumps (AC/DC solar pump architectures)',
+      'Cold storage rooms, dairy chillers, and post-harvest drying facilities',
+      'Remote farmhouses, greenhouses, and poultry/aquaculture units',
+    ],
+    benefits: [
+      'Generates peak power during daytime irrigation and cooling hours',
+      'Reduces recurring diesel generator and fuel-transport costs',
+      'Adaptable ground-mount or elevated agrivoltaic layouts',
+    ],
+    technicalConsiderations: [
+      'Pump head, borewell depth, and daily water requirement sizing',
+      'Variable frequency drive (VFD) / controller compatibility with AC motors',
+      'Dust cleaning access and corrosion-resistant mounting in open fields',
+    ],
+    recommendedSystemTypes: ['off-grid', 'hybrid', 'on-grid'],
+  },
 ];
 
 const SOLUTION_ALIASES: Record<string, string> = {
   'residential-solar': 'residential',
   'commercial-solar': 'commercial',
   'industrial-solar': 'industrial',
+  'agricultural-solar': 'agricultural',
   'rooftop-solar': 'rooftop',
   'on-grid-solar': 'on-grid',
   'off-grid-solar': 'off-grid',
