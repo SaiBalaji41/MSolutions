@@ -19,8 +19,8 @@ export const siteConfig = {
   defaultTitle: 'MSolutions | Solar Panels, Rooftop Solar & Energy Solutions in India',
   logo: {
     svgPath: '/favicon.svg',
-    isPlaceholder: true,
-    note: 'Replace with official MSolutions brand mark SVG/PNG when approved.',
+    isPlaceholder: false,
+    note: 'Official M Solutions interlocked MS monogram (Solar EPC | Renewable Energy | IT Solutions).',
   },
   colors: {
     primary: '#103D2D',
